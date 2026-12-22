@@ -41,7 +41,7 @@ const NODES = [
   },
   {
     name: "AI",
-    tech: "Python · Groq Whisper · gpt-oss",
+    tech: "Python · Deepgram Nova-3 · gpt-oss",
     body: "Takes its copy of each converted file, transcribes the first ten minutes into Postgres full-text search, and answers your questions with timestamped sources.",
     meta: ["file_converted_ai", "/ai/ask", "/ai/transcript"],
   },

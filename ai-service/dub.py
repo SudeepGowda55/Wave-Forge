@@ -31,7 +31,7 @@ def set_status(dub_id, status, url=None, error=None):
 
 
 def group(segments):
-    """Merge Whisper segments into ~12 s chunks of continuous speech: (start, end, text)."""
+    """Merge transcript segments into ~12 s chunks of continuous speech: (start, end, text)."""
     chunks = []
     for start, end, text in segments:
         last = chunks[-1] if chunks else None

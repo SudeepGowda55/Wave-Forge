@@ -12,7 +12,7 @@ Live: https://waveforge.sudeepgowda.tech · API: https://api.waveforge.sudeepgow
 2. **Authentication service** (Go/Gin, port 8001, internal): signup and login with bcrypt-hashed passwords, JWT validation, and the `users`/`userfiles` tables (with each file's live status) in **PostgreSQL (Neon)**.
 3. **Converter** (Python + ffmpeg): consumes `file_uploaded`, pulls the file from GridFS, converts/re-samples it with pydub, uploads the result to **Cloudinary**, writes the URL and status back through the auth service and publishes to the `file_converted` fanout exchange, which copies every finished file to the AI service and the notifier.
 4. **AI service** (Python): gets its own copy of every converted file from the `file_converted` fanout exchange.
-   - **Transcription**: first 10 minutes via Groq Whisper into Postgres full-text-indexed segments.
+   - **Transcription**: first 10 minutes via Deepgram Nova-3 into Postgres full-text-indexed segments.
    - **Ask your videos** (`/ai/ask`): full-text retrieval over a user's transcripts, answered by a free Groq LLM with `[mm:ss]` citations.
    - **Voice cloning** (`/ai/voice`): any line in the speaker's voice, using ~20 s of their transcribed speech as the reference for Fish Audio's free `s2.1-pro-free` model.
    - **Dubbing** (`/ai/dub`, queue `dub_requested`): translates the first 3 minutes, voices each ~12 s chunk in the cloned voice at its original timestamp, and muxes it onto the original video.

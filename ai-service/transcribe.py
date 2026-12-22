@@ -1,7 +1,6 @@
 import os, subprocess, tempfile
 import requests
-import db
-from llm import GROQ_URL, QuotaError, groq_headers
+import db, stt
 
 MAX_SECONDS = int(os.environ.get("TRANSCRIBE_MAX_SECONDS", "600"))
 
@@ -17,26 +16,16 @@ def transcribe(fileid, usermail, fileurl):
                 for chunk in r.iter_content(1 << 20):
                     f.write(chunk)
 
-        # mono 16 kHz at 32 kbps keeps 10 minutes around 2.4 MB, well under Groq's upload limit
+        # mono 16 kHz at 32 kbps keeps 10 minutes around 2.4 MB
         small = os.path.join(workdir, "speech.mp3")
         subprocess.run(
             ["ffmpeg", "-loglevel", "error", "-y", "-i", source, "-t", str(MAX_SECONDS), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "32k", small],
             check=True,
         )
 
-        with open(small, "rb") as f:
-            r = requests.post(
-                f"{GROQ_URL}/audio/transcriptions",
-                headers=groq_headers(),
-                files={"file": ("speech.mp3", f, "audio/mpeg")},
-                data={"model": "whisper-large-v3-turbo", "response_format": "verbose_json"},
-                timeout=300,
-            )
-        if r.status_code == 429:
-            raise QuotaError("whisper rate limited")
-        r.raise_for_status()
+        _, _, _, sentences = stt.listen(small)
 
-    segments = [(fileid, usermail, s["start"], s["end"], s["text"].strip()) for s in r.json().get("segments", []) if s["text"].strip()]
+    segments = [(fileid, usermail, start, end, text) for start, end, text in sentences]
 
     with db.connect() as conn:
         conn.execute("DELETE FROM transcript_segments WHERE fileid = %s", (fileid,))

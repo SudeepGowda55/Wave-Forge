@@ -30,7 +30,7 @@ const CHAPTERS = [
   {
     word: "Understand",
     color: "text-violet",
-    line: "A fanout exchange hands the audio to the AI service. Groq Whisper writes a timestamped transcript, then an LLM adds a summary and chapters you can search and question.",
+    line: "A fanout exchange hands the audio to the AI service. Deepgram Nova-3 writes a timestamped transcript, then an LLM adds a summary and chapters you can search and question.",
   },
   {
     word: "Speak",
