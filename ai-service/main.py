@@ -1,4 +1,4 @@
-import json, os, threading
+import json, os, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import dotenv, pika, requests
 
@@ -57,16 +57,23 @@ def on_dub(ch, method, properties, body):
 
 def consume(queue, callback):
     # one connection per thread: pika connections are not thread-safe
-    connection = pika.BlockingConnection(pika.URLParameters(os.environ["RABBITMQ_URL"]))
-    channel = connection.channel()
-    channel.queue_declare(queue=queue)
-    if queue == "file_converted_ai":
-        channel.exchange_declare(exchange="file_converted", exchange_type="fanout")
-        channel.queue_bind(queue=queue, exchange="file_converted")
-    channel.basic_qos(prefetch_count=1)
-    channel.basic_consume(queue=queue, on_message_callback=callback)
-    print(f"Waiting on {queue}")
-    channel.start_consuming()
+    params = pika.URLParameters(os.environ["RABBITMQ_URL"])
+    params.heartbeat = 600  # a job blocks heartbeats while it runs, and a long dub outlasts the broker's default
+    while True:
+        try:
+            channel = pika.BlockingConnection(params).channel()
+            channel.queue_declare(queue=queue)
+            if queue == "file_converted_ai":
+                channel.exchange_declare(exchange="file_converted", exchange_type="fanout")
+                channel.queue_bind(queue=queue, exchange="file_converted")
+            channel.basic_qos(prefetch_count=1)
+            channel.basic_consume(queue=queue, on_message_callback=callback)
+            print(f"Waiting on {queue}")
+            channel.start_consuming()
+        except Exception as e:
+            # without this the thread dies quietly while the HTTP side keeps looking healthy
+            print(f"Lost {queue}, reconnecting: {e!r}")
+        time.sleep(5)
 
 
 def publish(queue, payload):

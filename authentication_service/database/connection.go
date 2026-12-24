@@ -21,7 +21,8 @@ func ConnectToDatabase() {
 	dbname := os.Getenv("DB_DATABASE")
 	pass := os.Getenv("DB_PASSWORD")
 
-	connString := fmt.Sprintf("host=%s port=%d user=%s dbname=%s password=%s sslmode=require", host, port, user, dbname, pass)
+	// binary_parameters sends each query in one round trip; with two, Neon's pooler can switch connections in between and fail it
+	connString := fmt.Sprintf("host=%s port=%d user=%s dbname=%s password=%s sslmode=require binary_parameters=yes", host, port, user, dbname, pass)
 
 	db, errSql := sql.Open("postgres", connString)
 

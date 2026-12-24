@@ -9,10 +9,10 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rabbitmq/amqp091-go"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/mongo/gridfs"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -103,19 +103,14 @@ func UploadFile(contextProvider *gin.Context) {
 
 	jsonData, _ := json.Marshal(fileUploadedMessage)
 
-	errr := rabbitmq.RabbitMQChannel.Publish(
-		"",
-		"file_uploaded",
-		false,
-		false,
-		amqp091.Publishing{
-			ContentType: "text/plain",
-			Body:        jsonData,
-		},
-	)
-
-	if errr != nil {
-		contextProvider.JSON(500, errr.Error())
+	if err := rabbitmq.PublishFileUploaded(jsonData); err != nil {
+		log.Println("Queueing", objectID.Hex(), "failed:", err)
+		// it will never be converted, so don't leave it "queued" on the dashboard
+		_ = gridfsBucket.Delete(objectID)
+		if res, err := http.PostForm(fmt.Sprint(os.Getenv("AUTHENTICATION_SERVICE_URL"), "/updatestatus"), url.Values{"fileid": {objectID.Hex()}, "status": {"failed"}}); err == nil {
+			res.Body.Close()
+		}
+		contextProvider.JSON(500, "Could not queue the file. Try again in a minute.")
 		return
 	}
 
