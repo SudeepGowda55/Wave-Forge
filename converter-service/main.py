@@ -1,4 +1,4 @@
-import json, os, sys, requests, dotenv
+import json, os, pika, sys, requests, dotenv
 from connections import rabbitmq
 from conversion import conversions
 
@@ -8,6 +8,7 @@ connection, channel = rabbitmq.connect_to_rabbitmq()
 
 
 AUTH = os.environ.get("AUTH_SERVICE_URL", "http://localhost:8001")
+PERSISTENT = pika.BasicProperties(delivery_mode=2)  # a waiting message survives a broker restart
 
 
 def set_status(file_id, status):
@@ -62,7 +63,7 @@ def on_message(ch, method, properties, body):
 def publish_file_converted(data):
     # fanout: the notifier and the AI service each get their own copy
     body = json.dumps(data)
-    channel.basic_publish(exchange="file_converted", routing_key="", body=body)
+    channel.basic_publish(exchange="file_converted", routing_key="", body=body, properties=PERSISTENT)
     print("[file_converted] Sent " + body)
 
 

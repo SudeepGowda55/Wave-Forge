@@ -64,8 +64,9 @@ func PublishFileUploaded(body []byte) error {
 		false,
 		false,
 		amqp.Publishing{
-			ContentType: "text/plain",
-			Body:        body,
+			ContentType:  "text/plain",
+			DeliveryMode: amqp.Persistent, // a waiting upload survives a broker restart
+			Body:         body,
 		},
 	)
 }
