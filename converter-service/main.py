@@ -67,10 +67,10 @@ def publish_file_converted(data):
 
 
 if __name__ == "__main__":
-    channel.queue_declare(queue="file_uploaded")
+    channel.queue_declare(queue="file_uploaded", durable=True)
     channel.exchange_declare(exchange="file_converted", exchange_type="fanout")
     for q in ("file_converted_notification", "file_converted_ai"):
-        channel.queue_declare(queue=q)
+        channel.queue_declare(queue=q, durable=True)
         channel.queue_bind(queue=q, exchange="file_converted")
     channel.basic_consume(queue="file_uploaded", on_message_callback=on_message)
     print("Waiting for messages:")

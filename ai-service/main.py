@@ -62,7 +62,7 @@ def consume(queue, callback):
     while True:
         try:
             channel = pika.BlockingConnection(params).channel()
-            channel.queue_declare(queue=queue)
+            channel.queue_declare(queue=queue, durable=True)
             if queue == "file_converted_ai":
                 channel.exchange_declare(exchange="file_converted", exchange_type="fanout")
                 channel.queue_bind(queue=queue, exchange="file_converted")
@@ -80,7 +80,7 @@ def publish(queue, payload):
     connection = pika.BlockingConnection(pika.URLParameters(os.environ["RABBITMQ_URL"]))
     try:
         channel = connection.channel()
-        channel.queue_declare(queue=queue)
+        channel.queue_declare(queue=queue, durable=True)
         channel.basic_publish(exchange="", routing_key=queue, body=json.dumps(payload))
     finally:
         connection.close()

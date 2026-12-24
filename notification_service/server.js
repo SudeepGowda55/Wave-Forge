@@ -26,7 +26,7 @@ async function connectToRabbitMQ() {
     try {
         const connection = await amqp.connect(process.env.RABBITMQ_URL);
         const channel = await connection.createChannel();
-        await channel.assertQueue("file_converted_notification", { durable: false });
+        await channel.assertQueue("file_converted_notification", { durable: true });
         console.log(" [Notification Service] waiting for messages from the file_converted_notification queue");
         channel.consume("file_converted_notification", async message => {
             const response = await sendMail(JSON.parse(message.content.toString()))

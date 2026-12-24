@@ -37,7 +37,7 @@ func connect() error {
 
 	_, err = channel.QueueDeclare(
 		"file_uploaded",
-		false,
+		true, // durable: RabbitMQ 4.4.2+ refuses non-durable shared queues
 		false,
 		false,
 		false,
